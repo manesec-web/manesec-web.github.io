@@ -1,6 +1,12 @@
 name: Hourly Build and Commit
 
 on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      # 只提交 docs 的回推不再觸發，避免和自動提交互相循環
+      - 'docs/**'
   schedule:
     # 每小時第 17 分鐘（避開整點高峰）
     - cron: '17 * * * *'
@@ -38,7 +44,7 @@ jobs:
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
           commit_message: "chore: hourly rebuild"
-          # 只 commit output 目錄（可依需求調整）
-          file_pattern: 'output/**'
+          # GitHub Pages 發布的是 /docs，不是 output/
+          file_pattern: 'docs/**'
           commit_user_name: "github-actions[bot]"
           commit_user_email: "github-actions[bot]@users.noreply.github.com"

@@ -198,7 +198,7 @@ function navDataPlugin(): Plugin {
 export default defineConfig({
   base: "./",
   build: {
-    outDir: "output",
+    outDir: "docs",
     emptyOutDir: true,
   },
   plugins: [vue(), navDataPlugin()],
