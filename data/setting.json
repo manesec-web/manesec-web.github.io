@@ -1,0 +1,11 @@
+{
+  "title": "Mane's Web",
+  "logo": "./logo.png",
+  "description": "常用链接",
+  "lang": "zh-Hans",
+  "defaultTheme": "system",
+  "defaultView": "list",
+  "searchPlaceholder": "搜索链接",
+  "gtmId": "GTM-M5SRSMT7",
+  "gaMeasurementId": "G-VL797W46W2"
+}

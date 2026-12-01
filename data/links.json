@@ -1,0 +1,30 @@
+{
+  "categories": [
+    {
+      "id": "japanese",
+      "title": "日語",
+      "items": [
+        {
+          "id": "study-minna-no-nihongo-vocabulary-basic",
+          "title": "大家の單詞",
+          "url": "https://manesec-web.github.io/study-minna-no-nihongo-vocabulary-basic/",
+          "description": "《大家的日本語》初級 1–50 課單詞練習（共 1,747 詞）",
+          "icon": "https://manesec-web.github.io/study-minna-no-nihongo-vocabulary-basic/logo/logo.jpg",
+          "tags": ["日語", "單詞", "大家的日本語", "vocabulary", "nihongo"],
+          "commitLog": "https://github.com/manesec-web/study-minna-no-nihongo-vocabulary-basic/commits/main",
+          "github": "https://github.com/manesec-web/study-minna-no-nihongo-vocabulary-basic"
+        },
+        {
+          "id": "game-japanese-katsuyou-basic",
+          "title": "大家の動詞轉型練習",
+          "url": "https://manesec-web.github.io/game-japanese-katsuyou-basic/",
+          "description": "《大家的日本語》初級 1–50 課動詞變化（活用）練習",
+          "icon": "https://manesec-web.github.io/game-japanese-katsuyou-basic/logo/logo.jpg",
+          "tags": ["日語", "動詞", "活用", "大家的日本語", "katsuyou", "japanese"],
+          "commitLog": "https://github.com/manesec-web/game-japanese-katsuyou-basic/commits/main",
+          "github": "https://github.com/manesec-web/game-japanese-katsuyou-basic"
+        }
+      ]
+    }
+  ]
+}

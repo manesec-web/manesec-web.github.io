@@ -1,0 +1,44 @@
+name: Hourly Build and Commit
+
+on:
+  schedule:
+    # 每小時第 17 分鐘（避開整點高峰）
+    - cron: '17 * * * *'
+  workflow_dispatch:   # 允許手動觸發測試
+
+permissions:
+  contents: write     # 必須，才能 push commit
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # 確保能推回同一個分支
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+        env:
+          # build 時抓 changelog 需要 token
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Commit and push changes
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "chore: hourly rebuild"
+          # 只 commit output 目錄（可依需求調整）
+          file_pattern: 'output/**'
+          commit_user_name: "github-actions[bot]"
+          commit_user_email: "github-actions[bot]@users.noreply.github.com"
