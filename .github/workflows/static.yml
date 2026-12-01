@@ -1,19 +1,22 @@
-name: Hourly Build and Commit
+name: Build and deploy Pages
 
 on:
   push:
     branches:
       - main
-    paths-ignore:
-      # 只提交 output 的回推不再觸發，避免和自動提交互相循環
-      - 'output/**'
   schedule:
     # 每小時第 17 分鐘（避開整點高峰）
     - cron: '17 * * * *'
-  workflow_dispatch:   # 允許手動觸發測試
+  workflow_dispatch:
 
 permissions:
-  contents: write     # 必須，才能 push commit
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -21,15 +24,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          # 確保能推回同一個分支
-          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: 'npm'
+          cache: npm
 
       - name: Install dependencies
         run: npm ci
@@ -40,10 +40,31 @@ jobs:
           # build 時抓 changelog 需要 token
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Commit and push changes
-        uses: stefanzweifel/git-auto-commit-action@v5
+      - name: Upload Pages artifact
+        id: upload
+        uses: actions/upload-pages-artifact@v5
         with:
-          commit_message: "chore: hourly rebuild"
-          file_pattern: 'output/**'
-          commit_user_name: "github-actions[bot]"
-          commit_user_email: "github-actions[bot]@users.noreply.github.com"
+          path: output
+          include-hidden-files: true
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+
+      # deploy-pages 有時在 artifact 剛上傳後立刻查不到，只重試部署
+      - name: Wait before retrying deploy
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 10
+
+      - name: Deploy to GitHub Pages (retry)
+        id: deployment-retry
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v5
