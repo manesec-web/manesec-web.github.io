@@ -5,8 +5,8 @@ on:
     branches:
       - main
   schedule:
-    # 每小時第 17 分鐘（避開整點高峰）
-    - cron: '17 * * * *'
+    # 每小時第 25 分鐘（UTC）。GitHub 只從預設分支登記這條排程。
+    - cron: '25 * * * *'
   workflow_dispatch:
 
 permissions:

@@ -95,7 +95,7 @@ npm run preview  # 本地預覽建置結果
 
 [.github/workflows/static.yml](.github/workflows/static.yml) 設定了定時與手動觸發建置流程：
 
-- **觸發時機**：推送到 `main`、每小時第 17 分鐘（`17 * * * *`），或於 GitHub Actions 頁面手動觸發（`workflow_dispatch`）。
+- **觸發時機**：推送到 `main`、每小時第 25 分鐘 UTC（`25 * * * *`），或於 GitHub Actions 頁面手動觸發（`workflow_dispatch`）。
 - **建置流程**：檢出程式碼、安裝相依套件、帶入 `secrets.GITHUB_TOKEN` 執行 `npm run build`。產物留在 runner 的 `output/`。
 - **發布**：把 `output/` 上傳為 Pages artifact，再由 `actions/deploy-pages` 部署。不把編譯結果 commit 回倉庫。
 
