@@ -10,7 +10,7 @@
 - **視圖與主題切換**：提供圖示（Icon）與列表（List）兩種版面，以及亮色／暗色／跟隨系統主題；使用者偏好儲存在瀏覽器 IndexedDB（`nav-preferences`）。
 - **GitHub 更新紀錄時間軸**：建置時自動抓取項目對應 GitHub Repository 的最新 Commit，彙整於頁面底部（可透過 `GITHUB_TOKEN` 或 `GH_TOKEN` 提高 API 額度）。
 - **響應式介面與統計整合**：自動適配桌面與行動裝置版面，並支援選填 Google Tag Manager（`gtmId`）與 Google Analytics 4（`gaMeasurementId`）。
-- **定時自動建置**：透過 GitHub Actions 在推送到 `main` 時，以及每小時，自動重建並提交靜態輸出至 `docs/`，供 GitHub Pages 發布。
+- **定時自動建置**：透過 GitHub Actions 在推送到 `main` 時，以及每小時，自動重建並提交靜態輸出至 `output/`。
 
 ## 快速開始
 
@@ -24,7 +24,7 @@
 npm install
 npm run dev      # 啟動開發伺服器
 npm test         # 執行 Vitest 單元測試
-npm run build    # 執行 vue-tsc 型別檢查並建置靜態檔至 docs/
+npm run build    # 執行 vue-tsc 型別檢查並建置靜態檔至 output/
 npm run preview  # 本地預覽建置結果
 ```
 
@@ -84,7 +84,7 @@ npm run preview  # 本地預覽建置結果
 │   ├── App.vue                    # 頁面主殼
 │   ├── main.ts                    # 應用程式進入點
 │   └── styles.css                 # 主題變數與全域樣式
-├── docs/                          # 靜態建置輸出，GitHub Pages 發布目錄
+├── output/                        # 靜態建置輸出目錄
 ├── index.html                     # HTML 樣板
 ├── package.json
 ├── tsconfig.json
@@ -97,7 +97,7 @@ npm run preview  # 本地預覽建置結果
 
 - **觸發時機**：每小時第 17 分鐘（`17 * * * *`）定時執行，或於 GitHub Actions 頁面手動觸發（`workflow_dispatch`）。
 - **建置流程**：檢出程式碼、安裝相依套件、帶入 `secrets.GITHUB_TOKEN` 執行 `npm run build`。
-- **自動提交**：偵測 `docs/**` 變更並以 `github-actions[bot]` 自動 commit 與 push。Pages 會接著發布這個目錄。
+- **自動提交**：偵測 `output/**` 變更並以 `github-actions[bot]` 自動 commit 與 push。
 
 ## 技術棧
 
