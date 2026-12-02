@@ -25,6 +25,22 @@
           "github": "https://github.com/manesec-web/game-japanese-katsuyou-basic"
         }
       ]
+    },
+    {
+      "id": "tools",
+      "title": "工具",
+      "items": [
+        {
+          "id": "tools-password-generator",
+          "title": "密尺 — 密碼生成器",
+          "url": "https://manesec-web.github.io/tools-password-generator/",
+          "description": "本機密碼生成器，提供 7 大類別、共 43 種預設密碼組合",
+          "icon": "https://manesec-web.github.io/tools-password-generator/favicon.svg",
+          "tags": ["工具", "密碼", "生成器", "密尺", "password", "generator"],
+          "commitLog": "https://github.com/manesec-web/tools-password-generator/commits/main",
+          "github": "https://github.com/manesec-web/tools-password-generator"
+        }
+      ]
     }
   ]
 }
