@@ -3,7 +3,10 @@ import { computed, ref } from "vue";
 import { firstGlyph, swatchFor, titleSegments } from "../model/display";
 import type { ScoredItem } from "../model/types";
 
-const props = defineProps<{ item: ScoredItem }>();
+const props = defineProps<{
+  item: ScoredItem;
+  openInNewTab: boolean;
+}>();
 
 const glyph = computed(() => firstGlyph(props.item.title));
 const swatch = computed(() => swatchFor(props.item.id));
@@ -21,8 +24,8 @@ const githubUrl = computed(() => props.item.github?.trim() ?? "");
     <a
       class="link-list__main"
       :href="item.url"
-      target="_blank"
-      rel="noopener noreferrer"
+      :target="openInNewTab ? '_blank' : undefined"
+      :rel="openInNewTab ? 'noopener noreferrer' : undefined"
     >
       <span class="thumb link-list__thumb" :style="{ background: swatch }">
         <img v-if="showImg" :src="item.icon" alt="" @error="imgFailed = true" />
@@ -45,8 +48,8 @@ const githubUrl = computed(() => props.item.github?.trim() ?? "");
         v-if="commitLogUrl"
         class="link-list__action"
         :href="commitLogUrl"
-        target="_blank"
-        rel="noopener noreferrer"
+        :target="openInNewTab ? '_blank' : undefined"
+        :rel="openInNewTab ? 'noopener noreferrer' : undefined"
         aria-label="Commit Log"
         title="Commit Log"
       >
@@ -68,8 +71,8 @@ const githubUrl = computed(() => props.item.github?.trim() ?? "");
         v-if="githubUrl"
         class="link-list__action"
         :href="githubUrl"
-        target="_blank"
-        rel="noopener noreferrer"
+        :target="openInNewTab ? '_blank' : undefined"
+        :rel="openInNewTab ? 'noopener noreferrer' : undefined"
         aria-label="GitHub"
         title="GitHub"
       >

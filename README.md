@@ -9,7 +9,7 @@
 - **本地即時搜尋**：依標題、標籤、網址、簡介與分類名稱加權排序，支援多關鍵字 `AND` 匹配、子序列容錯與標題命中高亮；支援 `/` 快速聚焦搜尋框與 `Esc` 清空／失焦。
 - **視圖與主題切換**：提供圖示（Icon）與列表（List）兩種版面，以及亮色／暗色／跟隨系統主題；使用者偏好儲存在瀏覽器 IndexedDB（`nav-preferences`）。
 - **GitHub 更新紀錄時間軸**：建置時自動抓取項目對應 GitHub Repository 的最新 Commit，彙整於頁面底部（可透過 `GITHUB_TOKEN` 或 `GH_TOKEN` 提高 API 額度）。
-- **響應式介面與統計整合**：自動適配桌面與行動裝置版面，並支援選填 Google Tag Manager（`gtmId`）與 Google Analytics 4（`gaMeasurementId`）。
+- **響應式介面與統計整合**：自動適配桌面與行動裝置版面；手機端禁止任意縮放並於目前分頁直接跳轉連結，桌面端於新分頁開啟連結；支援選填 Google Tag Manager（`gtmId`）與 Google Analytics 4（`gaMeasurementId`）。
 - **定時自動建置**：透過 GitHub Actions 在推送到 `main` 時，以及每小時，建置 `output/` 並用 GitHub Pages 發布。建置結果不寫回倉庫。
 
 ## 快速開始
@@ -70,7 +70,7 @@ npm run preview  # 本地預覽建置結果
 
 ```text
 .
-├── .github/workflows/static.yml   # GitHub Actions 定時建置與自動提交工作流程
+├── .github/workflows/static.yml   # GitHub Actions 定時建置與 Pages 部署工作流程
 ├── data/
 │   ├── setting.json               # 網站全域設定
 │   └── links.json                 # 分類與連結清單資料
@@ -79,6 +79,7 @@ npm run preview  # 本地預覽建置結果
 │   ├── components/                # Vue 介面元件（TopBar、SearchBox、CategoryBlock、ChangelogBlock 等）
 │   ├── model/                     # 純資料型別、校驗、搜尋與時間軸邏輯及單元測試
 │   ├── analytics.ts               # GTM / GA4 腳本產生器
+│   ├── device.ts                  # 裝置類型偵測與行動端防縮放處理
 │   ├── githubCommits.ts           # 建置期 GitHub Commit 抓取邏輯
 │   ├── preferences.ts             # IndexedDB 偏好讀寫
 │   ├── App.vue                    # 頁面主殼

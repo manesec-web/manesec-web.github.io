@@ -3,7 +3,10 @@ import { computed, ref } from "vue";
 import { firstGlyph, swatchFor, titleSegments } from "../model/display";
 import type { ScoredItem } from "../model/types";
 
-const props = defineProps<{ item: ScoredItem }>();
+const props = defineProps<{
+  item: ScoredItem;
+  openInNewTab: boolean;
+}>();
 
 const glyph = firstGlyph(props.item.title);
 const swatch = swatchFor(props.item.id);
@@ -17,8 +20,8 @@ const showImg = computed(() => !!props.item.icon && !imgFailed.value);
   <a
     class="link-icon"
     :href="item.url"
-    target="_blank"
-    rel="noopener noreferrer"
+    :target="openInNewTab ? '_blank' : undefined"
+    :rel="openInNewTab ? 'noopener noreferrer' : undefined"
   >
     <span class="thumb link-icon__thumb" :style="{ background: swatch }">
       <img v-if="showImg" :src="item.icon" alt="" @error="imgFailed = true" />

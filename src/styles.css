@@ -57,6 +57,8 @@ html[data-theme="dark"] {
 html,
 body {
   overflow-anchor: none;
+  touch-action: manipulation;
+  overflow-x: clip;
 }
 
 body {

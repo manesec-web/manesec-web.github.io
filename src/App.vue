@@ -7,6 +7,11 @@ import SearchBox from "./components/SearchBox.vue";
 import TopBar from "./components/TopBar.vue";
 import { searchCatalog } from "./model/catalog";
 import { parseChangelog } from "./model/changelog";
+import {
+  detectMobile,
+  installMobileZoomGuard,
+  watchMobile,
+} from "./device";
 import type { Catalog, Setting, ViewMode } from "./model/types";
 import { validateCatalog, validateSetting } from "./model/validate";
 import {
@@ -57,6 +62,8 @@ const initialTheme: ResolvedTheme =
 
 const theme = ref<ResolvedTheme>(initialTheme);
 const view = ref<ViewMode>(setting.defaultView ?? "list");
+const isMobile = ref(detectMobile());
+const openInNewTab = computed(() => !isMobile.value);
 
 let userSetTheme = false;
 let userSetView = false;
@@ -68,6 +75,8 @@ function applyTheme(value: ResolvedTheme): void {
 }
 
 let mql: MediaQueryList | null = null;
+let stopMobileListener: (() => void) | null = null;
+let stopZoomGuard: (() => void) | null = null;
 
 function syncSystemTheme(event: MediaQueryListEvent): void {
   applyTheme(event.matches ? "dark" : "light");
@@ -114,6 +123,10 @@ const totalCount = computed(
 
 onMounted(() => {
   applyTheme(theme.value);
+  stopMobileListener = watchMobile((next) => {
+    isMobile.value = next;
+  });
+  stopZoomGuard = installMobileZoomGuard();
   void readPreferences().then((prefs) => {
     if (disposed) return;
     if (!userSetView && prefs.view) {
@@ -134,6 +147,10 @@ onMounted(() => {
 onUnmounted(() => {
   disposed = true;
   stopSystemListener();
+  stopMobileListener?.();
+  stopMobileListener = null;
+  stopZoomGuard?.();
+  stopZoomGuard = null;
 });
 </script>
 
@@ -169,8 +186,13 @@ onUnmounted(() => {
           :title="group.title"
           :mode="view"
           :items="group.items"
+          :open-in-new-tab="openInNewTab"
         />
-        <ChangelogBlock v-if="!hasQuery" :entries="changelog" />
+        <ChangelogBlock
+          v-if="!hasQuery"
+          :entries="changelog"
+          :open-in-new-tab="openInNewTab"
+        />
       </template>
     </main>
     <footer class="site-footer">

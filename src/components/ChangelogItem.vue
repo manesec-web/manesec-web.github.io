@@ -4,7 +4,10 @@ import { formatCommitDate } from "../model/changelog";
 import { firstGlyph, swatchFor } from "../model/display";
 import type { ChangelogEntry } from "../model/types";
 
-const props = defineProps<{ entry: ChangelogEntry }>();
+const props = defineProps<{
+  entry: ChangelogEntry;
+  openInNewTab: boolean;
+}>();
 
 const glyph = computed(() => firstGlyph(props.entry.title));
 const swatch = computed(() => swatchFor(props.entry.itemId));
@@ -18,8 +21,8 @@ const showImg = computed(() => !!props.entry.icon && !imgFailed.value);
   <a
     class="link-list changelog-item"
     :href="entry.commitUrl"
-    target="_blank"
-    rel="noopener noreferrer"
+    :target="openInNewTab ? '_blank' : undefined"
+    :rel="openInNewTab ? 'noopener noreferrer' : undefined"
   >
     <span class="thumb link-list__thumb" :style="{ background: swatch }">
       <img v-if="showImg" :src="entry.icon" alt="" @error="imgFailed = true" />
