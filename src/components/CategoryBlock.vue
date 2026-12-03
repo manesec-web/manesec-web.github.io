@@ -13,22 +13,32 @@ defineProps<{
 
 <template>
   <section class="category">
-    <h2 class="category__title">{{ title }}</h2>
-    <div v-if="mode === 'icon'" class="category__grid">
-      <LinkIcon
-        v-for="item in items"
-        :key="item.id"
-        :item="item"
-        :open-in-new-tab="openInNewTab"
-      />
-    </div>
-    <div v-else class="category__list">
-      <LinkList
-        v-for="item in items"
-        :key="item.id"
-        :item="item"
-        :open-in-new-tab="openInNewTab"
-      />
-    </div>
+    <header class="category__header">
+      <h2 class="category__title">{{ title }}</h2>
+      <span class="category__count" :aria-label="`${items.length} 个项目`">{{
+        items.length
+      }}</span>
+      <span class="category__rule" aria-hidden="true"></span>
+    </header>
+    <Transition name="view-fade" mode="out-in">
+      <div v-if="mode === 'icon'" key="icon" class="category__grid">
+        <LinkIcon
+          v-for="(item, index) in items"
+          :key="item.id"
+          :item="item"
+          :open-in-new-tab="openInNewTab"
+          :style="{ '--i': Math.min(index, 12) }"
+        />
+      </div>
+      <div v-else key="list" class="category__list">
+        <LinkList
+          v-for="(item, index) in items"
+          :key="item.id"
+          :item="item"
+          :open-in-new-tab="openInNewTab"
+          :style="{ '--i': Math.min(index, 12) }"
+        />
+      </div>
+    </Transition>
   </section>
 </template>

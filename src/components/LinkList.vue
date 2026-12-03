@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { firstGlyph, swatchFor, titleSegments } from "../model/display";
+import {
+  firstGlyph,
+  swatchFor,
+  titleSegments,
+} from "../model/display";
 import type { ScoredItem } from "../model/types";
+import { onCardPointerMove } from "../spotlight";
 
 const props = defineProps<{
   item: ScoredItem;
@@ -10,6 +15,7 @@ const props = defineProps<{
 
 const glyph = computed(() => firstGlyph(props.item.title));
 const swatch = computed(() => swatchFor(props.item.id));
+const visibleTags = computed(() => props.item.tags.slice(0, 3));
 const segs = computed(() => titleSegments(props.item.title, props.item.ranges));
 
 const imgFailed = ref(false);
@@ -20,7 +26,7 @@ const githubUrl = computed(() => props.item.github?.trim() ?? "");
 </script>
 
 <template>
-  <div class="link-list">
+  <div class="link-list" @pointermove="onCardPointerMove">
     <a
       class="link-list__main"
       :href="item.url"
@@ -32,15 +38,35 @@ const githubUrl = computed(() => props.item.github?.trim() ?? "");
         <span v-else class="thumb__glyph">{{ glyph }}</span>
       </span>
       <span class="link-list__body">
-        <span class="link-list__title">
-          <template v-for="(seg, i) in segs" :key="i">
-            <mark v-if="seg.highlight">{{ seg.text }}</mark>
-            <template v-else>{{ seg.text }}</template>
-          </template>
+        <span class="link-list__title-row">
+          <span class="link-list__title">
+            <template v-for="(seg, i) in segs" :key="i">
+              <mark v-if="seg.highlight">{{ seg.text }}</mark>
+              <template v-else>{{ seg.text }}</template>
+            </template>
+          </span>
+          <svg
+            class="link-list__arrow"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <line x1="7" y1="17" x2="17" y2="7" />
+            <polyline points="8 7 17 7 17 16" />
+          </svg>
         </span>
         <span v-if="item.description" class="link-list__desc">{{
           item.description
         }}</span>
+        <span v-if="visibleTags.length > 0" class="link-list__meta">
+          <span v-for="tag in visibleTags" :key="tag" class="tag-pill">{{
+            tag
+          }}</span>
+        </span>
       </span>
     </a>
     <div v-if="commitLogUrl || githubUrl" class="link-list__actions">

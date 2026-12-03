@@ -64,10 +64,12 @@ const theme = ref<ResolvedTheme>(initialTheme);
 const view = ref<ViewMode>(setting.defaultView ?? "list");
 const isMobile = ref(detectMobile());
 const openInNewTab = computed(() => !isMobile.value);
+const showBackTop = ref(false);
 
 let userSetTheme = false;
 let userSetView = false;
 let disposed = false;
+let themeAnimTimer: number | null = null;
 
 function applyTheme(value: ResolvedTheme): void {
   theme.value = value;
@@ -99,6 +101,14 @@ function startSystemListener(): void {
 function toggleTheme(): void {
   userSetTheme = true;
   document.documentElement.dataset.themeLocked = "1";
+  document.documentElement.classList.add("theme-animating");
+  if (themeAnimTimer !== null) {
+    window.clearTimeout(themeAnimTimer);
+  }
+  themeAnimTimer = window.setTimeout(() => {
+    document.documentElement.classList.remove("theme-animating");
+    themeAnimTimer = null;
+  }, 350);
   const next: ResolvedTheme = theme.value === "dark" ? "light" : "dark";
   applyTheme(next);
   stopSystemListener();
@@ -115,6 +125,15 @@ function clearSearch(): void {
   query.value = "";
 }
 
+function updateBackTop(): void {
+  showBackTop.value = window.scrollY > 320;
+}
+
+function scrollToTop(): void {
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+}
+
 const groups = computed(() => searchCatalog(catalog, query.value));
 const hasQuery = computed(() => query.value.trim() !== "");
 const totalCount = computed(
@@ -123,6 +142,8 @@ const totalCount = computed(
 
 onMounted(() => {
   applyTheme(theme.value);
+  updateBackTop();
+  window.addEventListener("scroll", updateBackTop, { passive: true });
   stopMobileListener = watchMobile((next) => {
     isMobile.value = next;
   });
@@ -146,6 +167,12 @@ onMounted(() => {
 
 onUnmounted(() => {
   disposed = true;
+  if (themeAnimTimer !== null) {
+    window.clearTimeout(themeAnimTimer);
+    themeAnimTimer = null;
+  }
+  document.documentElement.classList.remove("theme-animating");
+  window.removeEventListener("scroll", updateBackTop);
   stopSystemListener();
   stopMobileListener?.();
   stopMobileListener = null;
@@ -177,7 +204,16 @@ onUnmounted(() => {
       </template>
     </TopBar>
     <main class="content">
-      <p v-if="hasQuery" class="result-count">{{ totalCount }} 个链接</p>
+      <div v-if="hasQuery" class="result-bar">
+        <p class="result-count">{{ totalCount }} 个链接</p>
+        <button
+          type="button"
+          class="result-bar__clear"
+          @click="clearSearch"
+        >
+          清空
+        </button>
+      </div>
       <EmptyState v-if="hasQuery && groups.length === 0" @clear="clearSearch" />
       <template v-else>
         <CategoryBlock
@@ -195,9 +231,34 @@ onUnmounted(() => {
         />
       </template>
     </main>
+    <Transition name="fab-fade">
+      <button
+        v-if="showBackTop"
+        type="button"
+        class="back-top"
+        aria-label="回到顶部"
+        @click="scrollToTop"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <line x1="12" y1="19" x2="12" y2="5" />
+          <polyline points="5 12 12 5 19 12" />
+        </svg>
+      </button>
+    </Transition>
     <footer class="site-footer">
       <div class="site-footer__inner">
-        <p class="site-footer__text">Build with ❤ by Mane</p>
+        <p class="site-footer__text">
+          Build with
+          <span class="site-footer__heart" aria-hidden="true">❤</span> by Mane
+        </p>
       </div>
     </footer>
   </template>

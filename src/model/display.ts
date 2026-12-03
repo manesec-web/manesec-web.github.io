@@ -4,6 +4,14 @@ export function firstGlyph(title: string): string {
   return Array.from(title)[0] ?? "";
 }
 
+export function hostnameFor(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./i, "");
+  } catch {
+    return "";
+  }
+}
+
 export function swatchFor(id: string): string {
   let hash = 0;
   for (let i = 0; i < id.length; i++) {
