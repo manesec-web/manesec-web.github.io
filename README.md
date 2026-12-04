@@ -105,4 +105,4 @@ npm run preview  # 本地預覽建置結果
 - [Vue 3](https://vuejs.org/)
 - [Vite](https://vite.dev/)
 - [TypeScript](https://www.typescriptlang.org/)
-- [Vitest](https://vitest.dev/)  
+- [Vitest](https://vitest.dev/)
