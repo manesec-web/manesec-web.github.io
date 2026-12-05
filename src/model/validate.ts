@@ -171,6 +171,10 @@ export function validateCatalog(value: unknown): string[] {
         }
       }
 
+      if (item.badge !== undefined && typeof item.badge !== "string") {
+        errors.push(`${ipath}.badge 必须是字符串`);
+      }
+
       if (typeof item.description !== "string") {
         errors.push(`${ipath}.description 必须是字符串`);
       }

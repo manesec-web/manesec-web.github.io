@@ -23,6 +23,7 @@ export interface LinkItem {
   tags: string[];
   commitLog?: string;
   github?: string;
+  badge?: string;
 }
 
 export interface Category {
@@ -59,6 +60,7 @@ export interface ChangelogEntry {
   url: string;
   icon: string;
   github?: string;
+  badge?: string;
   commitUrl: string;
   sha: string;
   date: string;

@@ -142,6 +142,31 @@ describe("searchCatalog", () => {
     );
     expect(queryRes[0].items[0].github).toBe("https://github.com/mdn/content");
   });
+
+  it("searchCatalog 在空查询与非空查询中保留 badge 字段", () => {
+    const withBadge: Catalog = {
+      categories: [
+        {
+          id: "tools",
+          title: "工具类",
+          items: [
+            {
+              ...item("mdn", "MDN", "https://developer.mozilla.org", "Web 文档", [
+                "文档",
+              ]),
+              badge: "Beta",
+            },
+          ],
+        },
+      ],
+    };
+
+    const emptyRes = searchCatalog(withBadge, "");
+    expect(emptyRes[0].items[0].badge).toBe("Beta");
+
+    const queryRes = searchCatalog(withBadge, "mdn");
+    expect(queryRes[0].items[0].badge).toBe("Beta");
+  });
 });
 
 describe("validateCatalog", () => {
@@ -270,6 +295,70 @@ describe("validateCatalog", () => {
     const errors = validateCatalog(bad);
     expect(errors.some((e) => e.includes("commitLog"))).toBe(true);
     expect(errors.some((e) => e.includes("github"))).toBe(true);
+  });
+
+  it("接受合法的可选 badge 字符串及空字符串，拒绝非字符串 badge", () => {
+    const valid = {
+      categories: [
+        {
+          id: "a",
+          title: "A",
+          items: [
+            {
+              id: "x",
+              title: "X",
+              url: "https://example.com",
+              description: "",
+              icon: "",
+              tags: [],
+              badge: "Beta",
+            },
+            {
+              id: "y",
+              title: "Y",
+              url: "https://example.org",
+              description: "",
+              icon: "",
+              tags: [],
+              badge: "",
+            },
+          ],
+        },
+      ],
+    };
+    expect(validateCatalog(valid)).toEqual([]);
+
+    const bad = {
+      categories: [
+        {
+          id: "a",
+          title: "A",
+          items: [
+            {
+              id: "x",
+              title: "X",
+              url: "https://example.com",
+              description: "",
+              icon: "",
+              tags: [],
+              badge: 123,
+            },
+            {
+              id: "y",
+              title: "Y",
+              url: "https://example.org",
+              description: "",
+              icon: "",
+              tags: [],
+              badge: true,
+            },
+          ],
+        },
+      ],
+    };
+    const errors = validateCatalog(bad);
+    expect(errors).toHaveLength(2);
+    expect(errors.every((e) => e.includes("badge"))).toBe(true);
   });
 });
 

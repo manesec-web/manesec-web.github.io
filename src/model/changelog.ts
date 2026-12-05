@@ -141,6 +141,11 @@ export function buildChangelogEntries(
         ? item.github.trim()
         : undefined;
 
+    const badge =
+      typeof item.badge === "string" && item.badge.trim() !== ""
+        ? item.badge.trim()
+        : undefined;
+
     entries.push({
       id: `${item.id}:${sha}`,
       itemId: item.id,
@@ -148,6 +153,7 @@ export function buildChangelogEntries(
       url: item.url,
       icon: item.icon,
       ...(github ? { github } : {}),
+      ...(badge ? { badge } : {}),
       commitUrl,
       sha,
       date,
@@ -231,6 +237,15 @@ export function parseChangelog(raw: unknown): ChangelogEntry[] {
       }
     }
 
+    let badge: string | undefined;
+    if (rec.badge !== undefined) {
+      if (typeof rec.badge !== "string") continue;
+      const b = rec.badge.trim();
+      if (b !== "") {
+        badge = b;
+      }
+    }
+
     valid.push({
       id: rec.id,
       itemId: rec.itemId,
@@ -238,6 +253,7 @@ export function parseChangelog(raw: unknown): ChangelogEntry[] {
       url: rec.url.trim(),
       icon: rec.icon,
       ...(github ? { github } : {}),
+      ...(badge ? { badge } : {}),
       commitUrl: rec.commitUrl.trim(),
       sha: rec.sha,
       date: rec.date,

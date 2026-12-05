@@ -16,6 +16,7 @@ const formattedDate = computed(() => formatCommitDate(props.entry.date));
 
 const imgFailed = ref(false);
 const showImg = computed(() => !!props.entry.icon && !imgFailed.value);
+const badge = computed(() => props.entry.badge?.trim() ?? "");
 </script>
 
 <template>
@@ -33,6 +34,7 @@ const showImg = computed(() => !!props.entry.icon && !imgFailed.value);
     <span class="link-list__body">
       <span class="link-list__title-row">
         <span class="link-list__title">{{ entry.title }}</span>
+        <span v-if="badge" class="badge">{{ badge }}</span>
         <svg
           class="link-list__arrow"
           viewBox="0 0 24 24"

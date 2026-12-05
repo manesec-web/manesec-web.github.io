@@ -94,12 +94,14 @@ describe("buildChangelogEntries & mergeChangelogEntries", () => {
       title: "Repo A",
       github: "https://github.com/org/repo-a",
       commitLog: "https://github.com/org/repo-a/commits/main",
+      badge: "  Beta  ",
     });
     const itemB = makeItem({
       id: "b",
       title: "Repo B",
       icon: "",
       commitLog: "https://github.com/org/repo-b/commits/main",
+      badge: "   ",
     });
 
     const entriesA = buildChangelogEntries(
@@ -153,7 +155,9 @@ describe("buildChangelogEntries & mergeChangelogEntries", () => {
     );
 
     expect(entriesA).toHaveLength(1);
+    expect(entriesA[0].badge).toBe("Beta");
     expect(entriesB).toHaveLength(1);
+    expect("badge" in entriesB[0]).toBe(false);
     expect(entriesB[0].commitUrl).toBe(
       "https://github.com/org/repo-b/commit/3333333",
     );
@@ -187,6 +191,7 @@ describe("parseChangelog", () => {
       url: "https://example.com/a",
       icon: "",
       github: "https://github.com/org/a",
+      badge: "Beta",
       commitUrl: "https://github.com/org/a/commit/111",
       sha: "111",
       date: "2026-11-20T08:00:00Z",
@@ -216,6 +221,11 @@ describe("parseChangelog", () => {
       id: "bad:3",
       github: "javascript:alert(1)",
     };
+    const badBadge = {
+      ...validEntry,
+      id: "bad:4",
+      badge: 123,
+    };
 
     const parsed = parseChangelog([
       olderValid,
@@ -223,10 +233,13 @@ describe("parseChangelog", () => {
       validEntry,
       badCommitUrl,
       badGithub,
+      badBadge,
       null,
       123,
     ]);
 
     expect(parsed.map((e) => e.id)).toEqual(["a:111", "b:222"]);
+    expect(parsed[0].badge).toBe("Beta");
+    expect("badge" in parsed[1]).toBe(false);
   });
 });

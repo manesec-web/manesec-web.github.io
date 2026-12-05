@@ -19,6 +19,7 @@ const segs = computed(() => titleSegments(props.item.title, props.item.ranges));
 
 const imgFailed = ref(false);
 const showImg = computed(() => !!props.item.icon && !imgFailed.value);
+const badge = computed(() => props.item.badge?.trim() ?? "");
 </script>
 
 <template>
@@ -52,5 +53,6 @@ const showImg = computed(() => !!props.item.icon && !imgFailed.value);
         <template v-else>{{ seg.text }}</template>
       </template>
     </span>
+    <span v-if="badge" class="badge link-icon__badge">{{ badge }}</span>
   </a>
 </template>

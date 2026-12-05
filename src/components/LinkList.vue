@@ -23,6 +23,7 @@ const showImg = computed(() => !!props.item.icon && !imgFailed.value);
 
 const commitLogUrl = computed(() => props.item.commitLog?.trim() ?? "");
 const githubUrl = computed(() => props.item.github?.trim() ?? "");
+const badge = computed(() => props.item.badge?.trim() ?? "");
 </script>
 
 <template>
@@ -45,6 +46,7 @@ const githubUrl = computed(() => props.item.github?.trim() ?? "");
               <template v-else>{{ seg.text }}</template>
             </template>
           </span>
+          <span v-if="badge" class="badge">{{ badge }}</span>
           <svg
             class="link-list__arrow"
             viewBox="0 0 24 24"

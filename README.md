@@ -65,6 +65,7 @@ npm run preview  # 本地預覽建置結果
 | `items[].tags` | 是 | 標籤字串陣列（可為 `[]`） |
 | `items[].github` | 否 | 對應的 GitHub Repository 網址（須為 `http://` 或 `https://`） |
 | `items[].commitLog` | 否 | Commit 更新紀錄來源網址（須為 `http://` 或 `https://`） |
+| `items[].badge` | 否 | 狀態標示文字（如 `Beta`，可省略或為空字串） |
 
 ## 專案結構
 

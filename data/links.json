@@ -12,7 +12,8 @@
           "icon": "https://manesec-web.github.io/study-minna-no-nihongo-vocabulary-basic/logo/logo.jpg",
           "tags": ["日語", "單詞", "大家的日本語", "vocabulary", "nihongo"],
           "commitLog": "https://github.com/manesec-web/study-minna-no-nihongo-vocabulary-basic/commits/main",
-          "github": "https://github.com/manesec-web/study-minna-no-nihongo-vocabulary-basic"
+          "github": "https://github.com/manesec-web/study-minna-no-nihongo-vocabulary-basic",
+          "badge": "Beta"
         },
         {
           "id": "game-japanese-katsuyou-basic",
