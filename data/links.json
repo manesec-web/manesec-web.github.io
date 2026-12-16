@@ -24,6 +24,28 @@
           "tags": ["日語", "動詞", "活用", "大家的日本語", "katsuyou", "japanese"],
           "commitLog": "https://github.com/manesec-web/game-japanese-katsuyou-basic/commits/main",
           "github": "https://github.com/manesec-web/game-japanese-katsuyou-basic"
+        },
+        {
+          "id": "study-mane-no-particle-workshop",
+          "title": "マネの助詞工坊",
+          "url": "https://manesec-web.github.io/study-mane-no-particle-workshop/",
+          "description": "日語助詞學習與填空練習（6 大分類、共 95 篇助詞與易混淆比較攻略）",
+          "icon": "https://manesec-web.github.io/study-mane-no-particle-workshop/logo.jpg",
+          "tags": ["日語", "助詞", "文法", "particle", "japanese", "nihongo"],
+          "commitLog": "https://github.com/manesec-web/study-mane-no-particle-workshop/commits/main",
+          "github": "https://github.com/manesec-web/study-mane-no-particle-workshop",
+          "badge": "Beta"
+        },
+        {
+          "id": "study-mane-no-kanji-workshop",
+          "title": "マネの漢字工坊",
+          "url": "https://manesec-web.github.io/study-mane-no-kanji-workshop/",
+          "description": "JLPT N5–N1 日語漢字筆記與讀音測驗（共 2,383 字、12,967 詞彙）",
+          "icon": "https://manesec-web.github.io/study-mane-no-kanji-workshop/logo.jpg",
+          "tags": ["日語", "漢字", "JLPT", "kanji", "japanese", "nihongo"],
+          "commitLog": "https://github.com/manesec-web/study-mane-no-kanji-workshop/commits/main",
+          "github": "https://github.com/manesec-web/study-mane-no-kanji-workshop",
+          "badge": "Beta"
         }
       ]
     },
