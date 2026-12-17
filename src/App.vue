@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import CategoryBlock from "./components/CategoryBlock.vue";
 import ChangelogBlock from "./components/ChangelogBlock.vue";
 import EmptyState from "./components/EmptyState.vue";
@@ -22,6 +22,11 @@ import {
   writePreference,
   type ResolvedTheme,
 } from "./preferences";
+import {
+  applyDocumentThemeColor,
+  readParentThemeColor,
+  resolveColorSchemeFromHex,
+} from "./themeColor";
 
 function readInjected(id: string): unknown {
   const el = document.getElementById(id);
@@ -69,16 +74,40 @@ const openInNewTab = computed(() => !isMobile.value);
 const showBackTop = ref(false);
 const activeApp = ref<LinkItem | null>(null);
 const launchOrigin = ref<LaunchOriginRect | null>(null);
+const viewerThemeColor = ref<string | null>(null);
+
+function syncChromeThemeColor(): void {
+  const root = document.documentElement;
+  if (viewerThemeColor.value) {
+    root.style.setProperty("--viewer-theme-color", viewerThemeColor.value);
+    root.dataset.viewerTheme = "1";
+    applyDocumentThemeColor(viewerThemeColor.value, {
+      colorScheme: resolveColorSchemeFromHex(viewerThemeColor.value),
+    });
+  } else {
+    root.style.removeProperty("--viewer-theme-color");
+    delete root.dataset.viewerTheme;
+    applyDocumentThemeColor(readParentThemeColor(theme.value), {
+      colorScheme: null,
+    });
+  }
+}
+
+watch(viewerThemeColor, () => {
+  syncChromeThemeColor();
+});
 
 function openMobileApp(
   item: LinkItem,
   originRect: LaunchOriginRect | null,
 ): void {
+  viewerThemeColor.value = null;
   launchOrigin.value = originRect;
   activeApp.value = item;
 }
 
 function closeMobileApp(): void {
+  viewerThemeColor.value = null;
   activeApp.value = null;
 }
 
@@ -90,6 +119,7 @@ let themeAnimTimer: number | null = null;
 function applyTheme(value: ResolvedTheme): void {
   theme.value = value;
   document.documentElement.setAttribute("data-theme", value);
+  syncChromeThemeColor();
 }
 
 let mql: MediaQueryList | null = null;
@@ -123,6 +153,8 @@ function toggleTheme(): void {
   }
   themeAnimTimer = window.setTimeout(() => {
     document.documentElement.classList.remove("theme-animating");
+  document.documentElement.style.removeProperty("--viewer-theme-color");
+  delete document.documentElement.dataset.viewerTheme;
     themeAnimTimer = null;
   }, 350);
   const next: ResolvedTheme = theme.value === "dark" ? "light" : "dark";
@@ -188,6 +220,8 @@ onUnmounted(() => {
     themeAnimTimer = null;
   }
   document.documentElement.classList.remove("theme-animating");
+  document.documentElement.style.removeProperty("--viewer-theme-color");
+  delete document.documentElement.dataset.viewerTheme;
   window.removeEventListener("scroll", updateBackTop);
   stopSystemListener();
   stopMobileListener?.();
@@ -282,6 +316,7 @@ onUnmounted(() => {
       :item="activeApp"
       :origin-rect="launchOrigin"
       @close="closeMobileApp"
+      @theme-color-change="viewerThemeColor = $event"
     />
   </template>
 </template>

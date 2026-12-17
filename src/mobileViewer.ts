@@ -1,5 +1,8 @@
+import { normalizeOpaqueColor } from "./themeColor";
+
 export const MOBILE_VIEWER_FRAME_NAME = "nav-mobile-app-frame";
 export const MOBILE_VIEWER_EXIT_MESSAGE = "nav:exit-viewer";
+export const MOBILE_VIEWER_THEME_COLOR_MESSAGE = "nav:theme-color";
 
 export interface LaunchOriginRect {
   left: number;
@@ -108,6 +111,20 @@ export function isExitMessage(data: unknown): boolean {
     data !== null &&
     (data as Record<string, unknown>).type === MOBILE_VIEWER_EXIT_MESSAGE
   );
+}
+
+export function parseThemeColorMessage(data: unknown): string | null {
+  if (typeof data !== "object" || data === null) {
+    return null;
+  }
+  const record = data as Record<string, unknown>;
+  if (
+    record.type !== MOBILE_VIEWER_THEME_COLOR_MESSAGE ||
+    typeof record.color !== "string"
+  ) {
+    return null;
+  }
+  return normalizeOpaqueColor(record.color);
 }
 
 interface MeasurableElementLike {

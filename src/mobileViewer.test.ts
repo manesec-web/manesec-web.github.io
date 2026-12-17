@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   MOBILE_VIEWER_EXIT_MESSAGE,
   MOBILE_VIEWER_FRAME_NAME,
+  MOBILE_VIEWER_THEME_COLOR_MESSAGE,
   buildEmbeddedExitScript,
   computeLaunchTransform,
   isExitMessage,
   isHomePath,
   isHomeUrl,
   measureLaunchOrigin,
+  parseThemeColorMessage,
   shouldHandleEmbeddedHomeGuard,
   shouldOpenInMobileViewer,
 } from "./mobileViewer";
@@ -126,6 +128,48 @@ describe("isExitMessage", () => {
     expect(isExitMessage({ type: "other" })).toBe(false);
     expect(isExitMessage(null)).toBe(false);
     expect(isExitMessage("nav:exit-viewer")).toBe(false);
+  });
+});
+
+describe("parseThemeColorMessage", () => {
+  it("normalizes valid opaque colors from theme-color messages", () => {
+    expect(
+      parseThemeColorMessage({
+        type: MOBILE_VIEWER_THEME_COLOR_MESSAGE,
+        color: "#ABC",
+      }),
+    ).toBe("#aabbcc");
+    expect(
+      parseThemeColorMessage({
+        type: MOBILE_VIEWER_THEME_COLOR_MESSAGE,
+        color: "rgb(15, 19, 26)",
+      }),
+    ).toBe("#0f131a");
+  });
+
+  it("rejects invalid payloads, wrong message types, and translucent colors", () => {
+    expect(
+      parseThemeColorMessage({
+        type: MOBILE_VIEWER_THEME_COLOR_MESSAGE,
+        color: "rgba(0, 0, 0, 0)",
+      }),
+    ).toBeNull();
+    expect(
+      parseThemeColorMessage({
+        type: MOBILE_VIEWER_THEME_COLOR_MESSAGE,
+        color: "rgba(0, 0, 0, 0.5)",
+      }),
+    ).toBeNull();
+    expect(
+      parseThemeColorMessage({
+        type: MOBILE_VIEWER_THEME_COLOR_MESSAGE,
+        color: 123,
+      }),
+    ).toBeNull();
+    expect(
+      parseThemeColorMessage({ type: "other", color: "#ffffff" }),
+    ).toBeNull();
+    expect(parseThemeColorMessage(null)).toBeNull();
   });
 });
 

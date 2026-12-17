@@ -6,6 +6,7 @@ import { defineConfig, type Plugin } from "vite";
 import { buildAnalyticsScript } from "./src/analytics";
 import { fetchCatalogCommits } from "./src/githubCommits";
 import { buildEmbeddedExitScript } from "./src/mobileViewer";
+import { PARENT_THEME_COLORS } from "./src/themeColor";
 import type { Catalog, ChangelogEntry, Setting } from "./src/model/types";
 import { validateCatalog, validateSetting } from "./src/model/validate";
 
@@ -39,10 +40,29 @@ function themeScript(): string {
   return `(function () {
   try {
     var defaultTheme = ${JSON.stringify(defaultTheme)};
+    var themeColors = ${JSON.stringify(PARENT_THEME_COLORS)};
+    function setThemeMeta(theme) {
+      var color = themeColors[theme];
+      if (!color || !document.head) return;
+      var existing = document.head.querySelectorAll('meta[name="theme-color"]');
+      if (existing.length === 1 && existing[0].getAttribute("content") === color) return;
+      var meta = document.createElement("meta");
+      meta.setAttribute("name", "theme-color");
+      meta.setAttribute("content", color);
+      if (existing.length > 0 && existing[0].parentNode) {
+        existing[0].parentNode.insertBefore(meta, existing[0]);
+      } else {
+        document.head.appendChild(meta);
+      }
+      for (var i = 0; i < existing.length; i += 1) {
+        existing[i].remove();
+      }
+    }
     var fallback = defaultTheme === "light" || defaultTheme === "dark"
       ? defaultTheme
       : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     document.documentElement.setAttribute("data-theme", fallback);
+    setThemeMeta(fallback);
     if (!window.indexedDB) return;
     var req = window.indexedDB.open("nav-preferences", 1);
     req.onupgradeneeded = function () {
@@ -68,9 +88,11 @@ function themeScript(): string {
           if (
             rec &&
             (rec.value === "light" || rec.value === "dark") &&
-            document.documentElement.dataset.themeLocked !== "1"
+            document.documentElement.dataset.themeLocked !== "1" &&
+            document.documentElement.dataset.viewerTheme !== "1"
           ) {
             document.documentElement.setAttribute("data-theme", rec.value);
+            setThemeMeta(rec.value);
           }
         };
       } catch (e) {

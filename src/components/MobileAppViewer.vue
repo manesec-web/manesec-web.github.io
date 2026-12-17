@@ -5,8 +5,10 @@ import {
   computeLaunchTransform,
   isExitMessage,
   isHomeUrl,
+  parseThemeColorMessage,
   type LaunchOriginRect,
 } from "../mobileViewer";
+import { detectDocumentThemeColor } from "../themeColor";
 import { firstGlyph, swatchFor } from "../model/display";
 import type { LinkItem } from "../model/types";
 
@@ -36,6 +38,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   close: [];
+  "theme-color-change": [color: string | null];
 }>();
 
 const iframeRef = ref<HTMLIFrameElement | null>(null);
@@ -72,6 +75,23 @@ let readyTimer: number | null = null;
 let slowTimer: number | null = null;
 let detachInnerGuards: (() => void) | null = null;
 let detachOuterListeners: (() => void) | null = null;
+let detectedThemeColor: string | null = null;
+let explicitThemeColor: string | null = null;
+let lastEmittedThemeColor: string | null = null;
+
+function emitThemeColor(next: string | null): void {
+  if (next === lastEmittedThemeColor) return;
+  lastEmittedThemeColor = next;
+  emit("theme-color-change", next);
+}
+
+function syncActiveThemeColor(): void {
+  const active =
+    props.item && isReady.value && !closing
+      ? (explicitThemeColor ?? detectedThemeColor)
+      : null;
+  emitThemeColor(active);
+}
 
 function clearTimers(): void {
   if (readyTimer !== null) {
@@ -115,6 +135,9 @@ function finishClose(fromPopstate: boolean): void {
   closing = true;
   isClosing.value = true;
   sessionId += 1;
+  detectedThemeColor = null;
+  explicitThemeColor = null;
+  emitThemeColor(null);
   clearTimers();
   cleanupInnerGuards();
   cleanupOuterListeners();
@@ -164,6 +187,176 @@ function attachInnerGuards(frame: HTMLIFrameElement): void {
 
   const hostUrl = window.location.href;
   const cleanups: (() => void)[] = [];
+
+  const sampleTheme = (preferMeta = false): void => {
+    try {
+      if (!win || !doc || closing) return;
+      const detected = detectDocumentThemeColor(win, doc, { preferMeta });
+      if (detected) {
+        detectedThemeColor = detected;
+        syncActiveThemeColor();
+      }
+    } catch {
+      // Ignore cross-origin frame access errors.
+    }
+  };
+
+  let rafId: number | null = null;
+  let pendingPreferMeta = false;
+  const scheduleThemeSync = (preferMeta = false): void => {
+    if (preferMeta) pendingPreferMeta = true;
+    if (rafId !== null) return;
+    rafId = window.requestAnimationFrame(() => {
+      rafId = null;
+      const useMeta = pendingPreferMeta;
+      pendingPreferMeta = false;
+      sampleTheme(useMeta);
+    });
+  };
+  cleanups.push(() => {
+    if (rafId !== null) {
+      window.cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  });
+
+  const routeTimers = new Set<number>();
+  const scheduleRouteThemeSync = (): void => {
+    const id = window.setTimeout(() => {
+      routeTimers.delete(id);
+      sampleTheme(false);
+    }, 80);
+    routeTimers.add(id);
+  };
+  cleanups.push(() => {
+    for (const id of routeTimers) {
+      window.clearTimeout(id);
+    }
+    routeTimers.clear();
+  });
+
+  sampleTheme(false);
+  const earlyTimer = window.setTimeout(() => sampleTheme(false), 160);
+  const lateTimer = window.setTimeout(() => sampleTheme(false), 500);
+  cleanups.push(() => {
+    window.clearTimeout(earlyTimer);
+    window.clearTimeout(lateTimer);
+  });
+
+  if (typeof MutationObserver !== "undefined") {
+    try {
+      if (doc.head) {
+        const headObserver = new MutationObserver((mutations) => {
+          const hasThemeMetaMutation = mutations.some((m) => {
+            const target = m.target as Element | null;
+            if (target?.tagName?.toUpperCase() === "META") {
+              return (
+                target.getAttribute("name")?.trim().toLowerCase() ===
+                "theme-color"
+              );
+            }
+            for (const node of Array.from(m.addedNodes)) {
+              if ((node as Element).tagName?.toUpperCase() === "META") {
+                return true;
+              }
+            }
+            for (const node of Array.from(m.removedNodes)) {
+              if ((node as Element).tagName?.toUpperCase() === "META") {
+                return true;
+              }
+            }
+            return false;
+          });
+          if (hasThemeMetaMutation) {
+            scheduleThemeSync(true);
+          }
+        });
+        headObserver.observe(doc.head, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ["content", "media", "name"],
+        });
+        cleanups.push(() => {
+          try {
+            headObserver.disconnect();
+          } catch {
+            // Ignore cleanup errors.
+          }
+        });
+      }
+    } catch {
+      // Ignore cross-origin observer errors.
+    }
+
+    try {
+      if (doc.documentElement) {
+        const rootObserver = new MutationObserver(() => {
+          scheduleThemeSync(false);
+        });
+        rootObserver.observe(doc.documentElement, {
+          attributes: true,
+          attributeFilter: [
+            "class",
+            "style",
+            "data-theme",
+            "theme",
+            "data-color-scheme",
+            "data-bs-theme",
+          ],
+        });
+        cleanups.push(() => {
+          try {
+            rootObserver.disconnect();
+          } catch {
+            // Ignore cleanup errors.
+          }
+        });
+      }
+    } catch {
+      // Ignore cross-origin observer errors.
+    }
+
+    try {
+      if (doc.body) {
+        const bodyObserver = new MutationObserver(() => {
+          scheduleThemeSync(false);
+        });
+        bodyObserver.observe(doc.body, {
+          attributes: true,
+          attributeFilter: ["class", "style", "data-theme", "theme"],
+        });
+        cleanups.push(() => {
+          try {
+            bodyObserver.disconnect();
+          } catch {
+            // Ignore cleanup errors.
+          }
+        });
+      }
+    } catch {
+      // Ignore cross-origin observer errors.
+    }
+  }
+
+  try {
+    const innerMql = win.matchMedia?.("(prefers-color-scheme: dark)");
+    if (innerMql && typeof innerMql.addEventListener === "function") {
+      const onSchemeChange = (): void => {
+        scheduleThemeSync(false);
+      };
+      innerMql.addEventListener("change", onSchemeChange);
+      cleanups.push(() => {
+        try {
+          innerMql.removeEventListener("change", onSchemeChange);
+        } catch {
+          // Ignore cross-origin cleanup errors.
+        }
+      });
+    }
+  } catch {
+    // Ignore matchMedia errors.
+  }
 
   const onDocClick = (event: MouseEvent): void => {
     if (
@@ -247,7 +440,9 @@ function attachInnerGuards(frame: HTMLIFrameElement): void {
       try {
         if (isHomeUrl(win!.location.href, hostUrl)) {
           requestClose();
+          return;
         }
+        scheduleRouteThemeSync();
       } catch {
         // Cross-origin frame navigated away from host origin.
       }
@@ -293,6 +488,7 @@ function attachInnerGuards(frame: HTMLIFrameElement): void {
       ): void => {
         if (checkHistoryTarget(url)) return;
         origPush(data, unused, url);
+        scheduleRouteThemeSync();
       };
 
       historyObj.replaceState = (
@@ -302,6 +498,7 @@ function attachInnerGuards(frame: HTMLIFrameElement): void {
       ): void => {
         if (checkHistoryTarget(url)) return;
         origReplace(data, unused, url);
+        scheduleRouteThemeSync();
       };
 
       historyObj.__navWrapped = true;
@@ -352,19 +549,36 @@ function onIframeLoad(): void {
     slowTimer = null;
   }
 
+  const revealFrame = (): void => {
+    try {
+      const innerWin = frame.contentWindow;
+      const innerDoc = frame.contentDocument;
+      if (innerWin && innerDoc) {
+        const detected = detectDocumentThemeColor(innerWin, innerDoc);
+        if (detected) {
+          detectedThemeColor = detected;
+        }
+      }
+    } catch {
+      // Ignore cross-origin frame access errors.
+    }
+    isReady.value = true;
+    syncActiveThemeColor();
+  };
+
   const reducedMotion = prefersReducedMotion();
   const elapsed = Date.now() - openedAt;
   const remaining = reducedMotion ? 0 : Math.max(0, MIN_SPLASH_MS - elapsed);
 
   if (remaining === 0) {
-    isReady.value = true;
+    revealFrame();
     return;
   }
 
   readyTimer = window.setTimeout(() => {
     readyTimer = null;
     if (currentSession === sessionId && !closing) {
-      isReady.value = true;
+      revealFrame();
     }
   }, remaining);
 }
@@ -380,6 +594,9 @@ function setupSession(nextItem: LinkItem): void {
   closing = false;
   isClosing.value = false;
   pendingHistoryBack = false;
+  detectedThemeColor = null;
+  explicitThemeColor = null;
+  emitThemeColor(null);
   displayItem.value = nextItem;
   isReady.value = false;
   isSlow.value = false;
@@ -404,12 +621,18 @@ function setupSession(nextItem: LinkItem): void {
   historyLengthOnOpen = window.history.length;
 
   const onMessage = (event: MessageEvent): void => {
+    if (event.source !== iframeRef.value?.contentWindow) return;
     if (
-      event.source === iframeRef.value?.contentWindow &&
       event.origin === window.location.origin &&
       isExitMessage(event.data)
     ) {
       requestClose();
+      return;
+    }
+    const msgColor = parseThemeColorMessage(event.data);
+    if (msgColor) {
+      explicitThemeColor = msgColor;
+      syncActiveThemeColor();
     }
   };
 
@@ -452,6 +675,9 @@ watch(
     } else {
       sessionId += 1;
       isClosing.value = true;
+      detectedThemeColor = null;
+      explicitThemeColor = null;
+      emitThemeColor(null);
       clearTimers();
       cleanupInnerGuards();
       cleanupOuterListeners();
@@ -463,6 +689,9 @@ watch(
 
 onUnmounted(() => {
   sessionId += 1;
+  detectedThemeColor = null;
+  explicitThemeColor = null;
+  emitThemeColor(null);
   clearTimers();
   cleanupInnerGuards();
   cleanupOuterListeners();
