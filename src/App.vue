@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref } from "vue";
 import CategoryBlock from "./components/CategoryBlock.vue";
 import ChangelogBlock from "./components/ChangelogBlock.vue";
 import EmptyState from "./components/EmptyState.vue";
+import MobileAppViewer from "./components/MobileAppViewer.vue";
 import SearchBox from "./components/SearchBox.vue";
 import TopBar from "./components/TopBar.vue";
 import { searchCatalog } from "./model/catalog";
@@ -12,7 +13,8 @@ import {
   installMobileZoomGuard,
   watchMobile,
 } from "./device";
-import type { Catalog, Setting, ViewMode } from "./model/types";
+import type { LaunchOriginRect } from "./mobileViewer";
+import type { Catalog, LinkItem, Setting, ViewMode } from "./model/types";
 import { validateCatalog, validateSetting } from "./model/validate";
 import {
   parseTheme,
@@ -65,6 +67,20 @@ const view = ref<ViewMode>(setting.defaultView ?? "list");
 const isMobile = ref(detectMobile());
 const openInNewTab = computed(() => !isMobile.value);
 const showBackTop = ref(false);
+const activeApp = ref<LinkItem | null>(null);
+const launchOrigin = ref<LaunchOriginRect | null>(null);
+
+function openMobileApp(
+  item: LinkItem,
+  originRect: LaunchOriginRect | null,
+): void {
+  launchOrigin.value = originRect;
+  activeApp.value = item;
+}
+
+function closeMobileApp(): void {
+  activeApp.value = null;
+}
 
 let userSetTheme = false;
 let userSetView = false;
@@ -194,16 +210,15 @@ onUnmounted(() => {
       :theme="theme"
       @view-change="setView"
       @theme-change="toggleTheme"
-    >
-      <template #search>
+    />
+    <main class="content">
+      <div class="content__search">
         <SearchBox
           :model-value="query"
           :placeholder="setting.searchPlaceholder"
           @update:model-value="query = $event"
         />
-      </template>
-    </TopBar>
-    <main class="content">
+      </div>
       <div v-if="hasQuery" class="result-bar">
         <p class="result-count">{{ totalCount }} 个链接</p>
         <button
@@ -223,6 +238,8 @@ onUnmounted(() => {
           :mode="view"
           :items="group.items"
           :open-in-new-tab="openInNewTab"
+          :is-mobile="isMobile"
+          @open="openMobileApp"
         />
         <ChangelogBlock
           v-if="!hasQuery"
@@ -261,5 +278,10 @@ onUnmounted(() => {
         </p>
       </div>
     </footer>
+    <MobileAppViewer
+      :item="activeApp"
+      :origin-rect="launchOrigin"
+      @close="closeMobileApp"
+    />
   </template>
 </template>

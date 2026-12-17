@@ -26,10 +26,8 @@ const emit = defineEmits<{
   (e: "theme-change"): void;
 }>();
 
-const collapsed = ref(false);
 const scrolled = ref(false);
 const scrollProgress = ref(0);
-let lastScrollY = 0;
 
 function updateScrollMetrics(): void {
   const y = window.scrollY;
@@ -41,31 +39,14 @@ function updateScrollMetrics(): void {
   scrollProgress.value = Math.min(1, Math.max(0, y / maxScroll));
 }
 
-function onScroll(): void {
-  updateScrollMetrics();
-  if (window.innerWidth > 720) {
-    collapsed.value = false;
-    lastScrollY = window.scrollY;
-    return;
-  }
-  const y = window.scrollY;
-  if (y > lastScrollY && y > 8) {
-    collapsed.value = true;
-  } else if (y < lastScrollY) {
-    collapsed.value = false;
-  }
-  lastScrollY = y;
-}
-
 onMounted(() => {
-  lastScrollY = window.scrollY;
   updateScrollMetrics();
-  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("scroll", updateScrollMetrics, { passive: true });
   window.addEventListener("resize", updateScrollMetrics, { passive: true });
 });
 
 onUnmounted(() => {
-  window.removeEventListener("scroll", onScroll);
+  window.removeEventListener("scroll", updateScrollMetrics);
   window.removeEventListener("resize", updateScrollMetrics);
 });
 </script>
@@ -73,7 +54,7 @@ onUnmounted(() => {
 <template>
   <header
     class="topbar"
-    :class="{ 'topbar--collapsed': collapsed, 'topbar--scrolled': scrolled }"
+    :class="{ 'topbar--scrolled': scrolled }"
   >
     <div class="topbar__inner">
       <div class="topbar__brand">
@@ -85,9 +66,6 @@ onUnmounted(() => {
           @error="logoFailed = true"
         />
         <h1 class="topbar__title">{{ title }}</h1>
-      </div>
-      <div class="topbar__search">
-        <slot name="search" />
       </div>
       <div class="topbar__actions">
         <div

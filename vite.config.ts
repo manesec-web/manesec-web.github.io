@@ -5,6 +5,7 @@ import vue from "@vitejs/plugin-vue";
 import { defineConfig, type Plugin } from "vite";
 import { buildAnalyticsScript } from "./src/analytics";
 import { fetchCatalogCommits } from "./src/githubCommits";
+import { buildEmbeddedExitScript } from "./src/mobileViewer";
 import type { Catalog, ChangelogEntry, Setting } from "./src/model/types";
 import { validateCatalog, validateSetting } from "./src/model/validate";
 
@@ -187,6 +188,11 @@ function navDataPlugin(): Plugin {
           {
             tag: "script",
             children: themeScript(),
+            injectTo: "head-prepend",
+          },
+          {
+            tag: "script",
+            children: buildEmbeddedExitScript(),
             injectTo: "head-prepend",
           },
         ],
