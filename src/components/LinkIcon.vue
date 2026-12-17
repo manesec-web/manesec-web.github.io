@@ -1,11 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import {
-  measureLaunchOrigin,
-  shouldOpenInMobileViewer,
-  type LaunchOriginRect,
-} from "../mobileViewer";
-import {
   firstGlyph,
   swatchFor,
   titleSegments,
@@ -16,11 +11,6 @@ import { onCardPointerMove } from "../spotlight";
 const props = defineProps<{
   item: ScoredItem;
   openInNewTab: boolean;
-  isMobile: boolean;
-}>();
-
-const emit = defineEmits<{
-  open: [item: ScoredItem, originRect: LaunchOriginRect | null];
 }>();
 
 const glyph = computed(() => firstGlyph(props.item.title));
@@ -30,12 +20,6 @@ const segs = computed(() => titleSegments(props.item.title, props.item.ranges));
 const imgFailed = ref(false);
 const showImg = computed(() => !!props.item.icon && !imgFailed.value);
 const badge = computed(() => props.item.badge?.trim() ?? "");
-
-function onClick(event: MouseEvent): void {
-  if (!shouldOpenInMobileViewer(props.isMobile, event)) return;
-  event.preventDefault();
-  emit("open", props.item, measureLaunchOrigin(event.currentTarget));
-}
 </script>
 
 <template>
@@ -44,7 +28,6 @@ function onClick(event: MouseEvent): void {
     :href="item.url"
     :target="openInNewTab ? '_blank' : undefined"
     :rel="openInNewTab ? 'noopener noreferrer' : undefined"
-    @click="onClick"
     @pointermove="onCardPointerMove"
   >
     <svg

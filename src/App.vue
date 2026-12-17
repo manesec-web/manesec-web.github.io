@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import CategoryBlock from "./components/CategoryBlock.vue";
 import ChangelogBlock from "./components/ChangelogBlock.vue";
 import EmptyState from "./components/EmptyState.vue";
-import MobileAppViewer from "./components/MobileAppViewer.vue";
 import SearchBox from "./components/SearchBox.vue";
 import TopBar from "./components/TopBar.vue";
 import { searchCatalog } from "./model/catalog";
@@ -13,8 +12,7 @@ import {
   installMobileZoomGuard,
   watchMobile,
 } from "./device";
-import type { LaunchOriginRect } from "./mobileViewer";
-import type { Catalog, LinkItem, Setting, ViewMode } from "./model/types";
+import type { Catalog, Setting, ViewMode } from "./model/types";
 import { validateCatalog, validateSetting } from "./model/validate";
 import {
   parseTheme,
@@ -25,7 +23,6 @@ import {
 import {
   applyDocumentThemeColor,
   readParentThemeColor,
-  resolveColorSchemeFromHex,
 } from "./themeColor";
 
 function readInjected(id: string): unknown {
@@ -72,44 +69,6 @@ const view = ref<ViewMode>(setting.defaultView ?? "list");
 const isMobile = ref(detectMobile());
 const openInNewTab = computed(() => !isMobile.value);
 const showBackTop = ref(false);
-const activeApp = ref<LinkItem | null>(null);
-const launchOrigin = ref<LaunchOriginRect | null>(null);
-const viewerThemeColor = ref<string | null>(null);
-
-function syncChromeThemeColor(): void {
-  const root = document.documentElement;
-  if (viewerThemeColor.value) {
-    root.style.setProperty("--viewer-theme-color", viewerThemeColor.value);
-    root.dataset.viewerTheme = "1";
-    applyDocumentThemeColor(viewerThemeColor.value, {
-      colorScheme: resolveColorSchemeFromHex(viewerThemeColor.value),
-    });
-  } else {
-    root.style.removeProperty("--viewer-theme-color");
-    delete root.dataset.viewerTheme;
-    applyDocumentThemeColor(readParentThemeColor(theme.value), {
-      colorScheme: null,
-    });
-  }
-}
-
-watch(viewerThemeColor, () => {
-  syncChromeThemeColor();
-});
-
-function openMobileApp(
-  item: LinkItem,
-  originRect: LaunchOriginRect | null,
-): void {
-  viewerThemeColor.value = null;
-  launchOrigin.value = originRect;
-  activeApp.value = item;
-}
-
-function closeMobileApp(): void {
-  viewerThemeColor.value = null;
-  activeApp.value = null;
-}
 
 let userSetTheme = false;
 let userSetView = false;
@@ -119,7 +78,7 @@ let themeAnimTimer: number | null = null;
 function applyTheme(value: ResolvedTheme): void {
   theme.value = value;
   document.documentElement.setAttribute("data-theme", value);
-  syncChromeThemeColor();
+  applyDocumentThemeColor(readParentThemeColor(value));
 }
 
 let mql: MediaQueryList | null = null;
@@ -154,7 +113,12 @@ function toggleTheme(): void {
   themeAnimTimer = window.setTimeout(() => {
     document.documentElement.classList.remove("theme-animating");
   document.documentElement.style.removeProperty("--viewer-theme-color");
+  document.documentElement.style.removeProperty("--viewer-bottom-color");
   delete document.documentElement.dataset.viewerTheme;
+  document.documentElement.style.backgroundColor = "";
+  if (document.body) {
+    document.body.style.backgroundColor = "";
+  }
     themeAnimTimer = null;
   }, 350);
   const next: ResolvedTheme = theme.value === "dark" ? "light" : "dark";
@@ -220,8 +184,6 @@ onUnmounted(() => {
     themeAnimTimer = null;
   }
   document.documentElement.classList.remove("theme-animating");
-  document.documentElement.style.removeProperty("--viewer-theme-color");
-  delete document.documentElement.dataset.viewerTheme;
   window.removeEventListener("scroll", updateBackTop);
   stopSystemListener();
   stopMobileListener?.();
@@ -272,8 +234,6 @@ onUnmounted(() => {
           :mode="view"
           :items="group.items"
           :open-in-new-tab="openInNewTab"
-          :is-mobile="isMobile"
-          @open="openMobileApp"
         />
         <ChangelogBlock
           v-if="!hasQuery"
@@ -312,11 +272,5 @@ onUnmounted(() => {
         </p>
       </div>
     </footer>
-    <MobileAppViewer
-      :item="activeApp"
-      :origin-rect="launchOrigin"
-      @close="closeMobileApp"
-      @theme-color-change="viewerThemeColor = $event"
-    />
   </template>
 </template>

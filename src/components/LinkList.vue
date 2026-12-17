@@ -1,11 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import {
-  measureLaunchOrigin,
-  shouldOpenInMobileViewer,
-  type LaunchOriginRect,
-} from "../mobileViewer";
-import {
   firstGlyph,
   swatchFor,
   titleSegments,
@@ -16,11 +11,6 @@ import { onCardPointerMove } from "../spotlight";
 const props = defineProps<{
   item: ScoredItem;
   openInNewTab: boolean;
-  isMobile: boolean;
-}>();
-
-const emit = defineEmits<{
-  open: [item: ScoredItem, originRect: LaunchOriginRect | null];
 }>();
 
 const glyph = computed(() => firstGlyph(props.item.title));
@@ -34,12 +24,6 @@ const showImg = computed(() => !!props.item.icon && !imgFailed.value);
 const commitLogUrl = computed(() => props.item.commitLog?.trim() ?? "");
 const githubUrl = computed(() => props.item.github?.trim() ?? "");
 const badge = computed(() => props.item.badge?.trim() ?? "");
-
-function onMainClick(event: MouseEvent): void {
-  if (!shouldOpenInMobileViewer(props.isMobile, event)) return;
-  event.preventDefault();
-  emit("open", props.item, measureLaunchOrigin(event.currentTarget));
-}
 </script>
 
 <template>
@@ -49,7 +33,6 @@ function onMainClick(event: MouseEvent): void {
       :href="item.url"
       :target="openInNewTab ? '_blank' : undefined"
       :rel="openInNewTab ? 'noopener noreferrer' : undefined"
-      @click="onMainClick"
     >
       <span class="thumb link-list__thumb" :style="{ background: swatch }">
         <img v-if="showImg" :src="item.icon" alt="" @error="imgFailed = true" />
